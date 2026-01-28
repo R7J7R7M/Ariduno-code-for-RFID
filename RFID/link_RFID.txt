@@ -1,0 +1,70 @@
+l https://script.google.com/macros/s/AKfycbw4LjSoYcXlXI44lDDo5J0dYPkdeIy1dDtlRYMxAzuTsdbuuWqW_m4yh7weN7gG182fJg/exec
+
+https://script.google.com/macros/s/AKfycbw4LjSoYcXlXI44lDDo5J0dYPkdeIy1dDtlRYMxAzuTsdbuuWqW_m4yh7weN7gG182fJg/exec?rfid=43%20DE%200D%20DA
+
+PINOUTS
+
+3.3 - 3.3
+rst - p22
+GND - GND
+IRQ - No
+MISO - p19
+MOSI - p23
+SCK - p18
+SDA - p21
+
+google app scripts (to search for an RFID and update it)
+function doGet(e) {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Sheet1');
+  const data = sheet.getDataRange().getValues();
+  
+  const headers = data[0]; // First row as headers
+  const rfidIndex = headers.indexOf('RFID number'); // Find the index of the "RFID number" column
+  const availableStockIndex = headers.indexOf('Available Stock'); // Find the index of the "Available Stock" column
+
+  // Check if indices are valid
+  if (rfidIndex === -1 || availableStockIndex === -1) {
+    return ContentService.createTextOutput(JSON.stringify({ error: 'Column not found' }))
+                         .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const rfidToSearch = e.parameter.rfid; // Get the RFID number from the query parameter
+  let availableStock = null; // Variable to hold the available stock value
+
+  // Loop through data rows to find the specified RFID number
+  for (let i = 1; i < data.length; i++) { // Start from 1 to skip headers
+    const rfidValue = data[i][rfidIndex];
+    if (rfidValue === rfidToSearch) {
+      availableStock = data[i][availableStockIndex]; // Get available stock for the found RFID
+      break; // Exit loop once found
+    }
+  }
+
+  if (availableStock !== null) {
+    return ContentService.createTextOutput(JSON.stringify({ rfid: rfidToSearch, availableStock }))
+                         .setMimeType(ContentService.MimeType.JSON);
+  } else {
+    return ContentService.createTextOutput(JSON.stringify({ error: 'RFID not found' }))
+                         .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+new web app url : https://script.google.com/macros/s/AKfycbxJspKdFsDF5Ep0rpWWmOZtve3_hZ97nw4PROQHqyHczangLH_zMts3Jkpy8Ay1ZUamBg/exec?rfid=43%20DE%200D%20DA
+https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec?rfid=12345&newStock=100
+https://script.google.com/macros/s/AKfycbxJspKdFsDF5Ep0rpWWmOZtve3_hZ97nw4PROQHqyHczangLH_zMts3Jkpy8Ay1ZUamBg/exec?rfid=43%20DE%200D%20DA&newStock=100
+
+ESP32-D0WD - chip used 
+
+Toggle pin - P5
+
+Pins for LED
+Power pin Green - p2
+Normal LED - p4
+Normal LEd (working) - p15
+
+programming PINS
+
+RX = P3
+Tx = p1
+EN
+Boot = p0

@@ -1,0 +1,118 @@
+web app URL : https://script.google.com/macros/s/AKfycbzixveer6tRw0XUVfSgnBbZyKNwRwvVo2zg12ixoVB5c5aSrzsRwEhaSm9bTkL8Qt-Byw/exec?sts=search&name=YourName
+
+
+function doGet(e) { 
+  Logger.log(JSON.stringify(e));
+  var result = 'Ok';
+  
+  if (e.parameter == 'undefined') {
+    result = 'No Parameters';
+  } else {
+    var sheet_id = '1QAzetQdXYEE4OobaSjCW4mhKpK4ySqod6oIW3EoAhUk';  // Spreadsheet ID.
+    var sheet_name = "Sheet1";  // Sheet Name in Google Sheets.
+
+    var sheet_open = SpreadsheetApp.openById(sheet_id);
+    var sheet_target = sheet_open.getSheetByName(sheet_name);
+    
+    var newRow = sheet_target.getLastRow() + 1;
+    var rowDataLog = [];
+
+    var Data_for_I3;
+    var Data_for_J3;
+    var Data_for_K3;
+    var Data_for_L3;
+    var Data_for_M3;
+    var Data_for_N3;
+    var Data_for_O3;
+
+    var Curr_Date = Utilities.formatDate(new Date(), "Asia/Jakarta", 'dd/MM/yyyy');
+    rowDataLog[0] = Curr_Date;  // Date will be written in column A.
+    Data_for_I3 = Curr_Date;  
+
+    var Curr_Time = Utilities.formatDate(new Date(), "Asia/Jakarta", 'HH:mm:ss');
+    rowDataLog[1] = Curr_Time;  // Time will be written in column B.
+    Data_for_J3 = Curr_Time;  
+
+    var sts_val = '';
+
+    for (var param in e.parameter) {
+      Logger.log('In for loop, param=' + param);
+      var value = stripQuotes(e.parameter[param]);
+      Logger.log(param + ':' + e.parameter[param]);
+      switch (param) {
+        case 'sts':
+          sts_val = value;
+          break;
+        case 'name': // Parameter for searching
+          var nameToSearch = value;
+          break;
+        case 'srs':
+          rowDataLog[2] = value;  
+          Data_for_K3 = value;  
+          result += ', Sensor Reading Status Written on column C';
+          break;
+        case 'temp':
+          rowDataLog[3] = value;  
+          Data_for_L3 = value;  
+          result += ', Temperature Written on column D';
+          break;
+        case 'humd':
+          rowDataLog[4] = value; 
+          Data_for_M3 = value;  
+          result += ', Humidity Written on column E';
+          break;
+        case 'swtc1':
+          rowDataLog[5] = value;  
+          Data_for_N3 = value;  
+          result += ', Switch_1 Written on column F';
+          break;
+        case 'swtc2':
+          rowDataLog[6] = value;  
+          Data_for_O3 = value;  
+          result += ', Switch_2 Written on column G';
+          break;  
+        default:
+          result += ", unsupported parameter";
+      }
+    }
+    
+    // Conditions for writing data received from ESP32 to Google Sheets.
+    if (sts_val == 'write') {
+      Logger.log(JSON.stringify(rowDataLog));
+      var newRangeDataLog = sheet_target.getRange(newRow, 1, 1, rowDataLog.length);
+      newRangeDataLog.setValues([rowDataLog]);
+      
+      // Write the data to the "Latest DHT11 Sensor Data" section.
+      var RangeDataLatest = sheet_target.getRange('I3:O3');
+      RangeDataLatest.setValues([[Data_for_I3, Data_for_J3, Data_for_K3, Data_for_L3, Data_for_M3, Data_for_N3, Data_for_O3]]);
+
+      return ContentService.createTextOutput(result);
+    }
+    
+    // Conditions for searching and reading temperature data
+    if (sts_val == 'search') {
+      var data = sheet_target.getDataRange().getValues();
+      var found = false;
+      var temperature = '';
+
+      // Assuming names are in the first column and temperatures in the fourth
+      for (var i = 1; i < data.length; i++) { // Start from 1 to skip header
+        if (data[i][0] === nameToSearch) { // Check if name matches
+          temperature = data[i][4]; // Get temperature from the fourth column (D)
+          found = true;
+          break; // Exit loop once found
+        }
+      }
+
+      if (found) {
+        return ContentService.createTextOutput('Temperature for ' + nameToSearch + ': ' + temperature);
+      } else {
+        return ContentService.createTextOutput('Name not found');
+      }
+    }
+  }
+}
+
+function stripQuotes(value) {
+  return value.replace(/^["']|['"]$/g, "");
+}
